@@ -44,3 +44,4 @@ jobs:
             BUILD_DATE=${{ steps.meta.outputs.now }}
             MRBAYES_VERSION=${{ env.MRBAYES_VERSION }}
             BEAGLE=${{ matrix.beagle }}
+            VARIANT=${{ matrix.suffix }}

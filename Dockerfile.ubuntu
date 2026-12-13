@@ -46,10 +46,12 @@ RUN rm -rf /opt/mpich/include /opt/mpich/share /opt/mrbayes/share \
 FROM ubuntu:24.04
 ARG MRBAYES_VERSION=3.2.10
 ARG BEAGLE=no
+# Tag suffix, set by the workflow: ubuntu or ubuntu-beagle.
+ARG VARIANT=ubuntu
 ARG BUILD_DATE
 LABEL	org.opencontainers.image.title="MrBayes" \
 	org.opencontainers.image.description="MrBayes ${MRBAYES_VERSION} with MPI (MPICH ch4) on Ubuntu LTS; BEAGLE (CPU): ${BEAGLE}" \
-	org.opencontainers.image.version="${MRBAYES_VERSION}-ubuntu" \
+	org.opencontainers.image.version="${MRBAYES_VERSION}-${VARIANT}" \
 	org.opencontainers.image.authors="Stefano Ghignone, CNR-IPSP, Turin, Italy <stefano.ghignone[at]cnr.it>" \
 	org.opencontainers.image.url="https://github.com/sghignone/mrbayes-containers" \
 	org.opencontainers.image.source="https://github.com/sghignone/mrbayes-containers" \
