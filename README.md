@@ -8,6 +8,7 @@
 [![Image size (alpine)](https://img.shields.io/docker/image-size/sghignone/docker.mrbayes/3.2.10-alpine?label=size%20alpine)](https://hub.docker.com/r/sghignone/docker.mrbayes/tags)
 [![License: MIT](https://img.shields.io/github/license/sghignone/mrbayes-containers)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/sghignone/mrbayes-containers)](https://github.com/sghignone/mrbayes-containers/commits/master)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25169375.svg)](https://doi.org/10.5281/zenodo.25169375)
 
 Docker and Apptainer/Singularity containers for [MrBayes](https://github.com/NBISweden/MrBayes), a program for Bayesian inference and model choice across a wide range of phylogenetic and evolutionary models, built with MPI support for multi-core servers and optional BEAGLE.
 
@@ -103,7 +104,7 @@ The previous recipe (alpine:3.11, MPICH 3.2, ch3 device; still available at the 
 
 ## Citation
 
-If you use these containers, please cite MrBayes (Ronquist et al. 2012, *Systematic Biology* 61:539–542) and this repository (see [CITATION.cff](CITATION.cff)).
+If you use these containers, please cite MrBayes (Ronquist et al. 2012, *Systematic Biology* 61:539–542) and this repository: Ghignone S., *mrbayes-containers*, Zenodo, [doi:10.5281/zenodo.25169375](https://doi.org/10.5281/zenodo.25169375) (all versions; see [CITATION.cff](CITATION.cff)).
 
 ## License
 
