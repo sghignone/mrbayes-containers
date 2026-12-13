@@ -1,0 +1,66 @@
+# MrBayes 3.2.10 + MPICH, alpine variant. Multi-stage: compilers and sources stay in the build stage.
+Bootstrap: docker
+From: alpine:3.25
+Stage: build
+
+%post
+	set -e
+	export MRBAYES_VERSION="3.2.10"
+	export MPICH_VERSION="4.3.2"
+	apk add --no-cache build-base linux-headers git perl readline-dev curl
+
+	# MPICH with the ch4 device (shared memory for local ranks).
+	# The old ch3 builds crashed on large servers: TCP fallback at 192 ranks, ch3:nemesis SIGSEGV above 176 ranks.
+	mkdir -p /tmp/src && cd /tmp/src
+	curl -fsSL https://github.com/pmodels/mpich/releases/download/v${MPICH_VERSION}/mpich-${MPICH_VERSION}.tar.gz | tar -xz
+	cd mpich-${MPICH_VERSION}
+	# musl: the bundled libfabric (sm2 provider) misses <signal.h> and fails to compile with GCC 14+.
+	sed -i '1i #include <signal.h>' modules/libfabric/prov/sm2/src/sm2_coordination.c
+	./configure --prefix=/opt/mpich \
+		--with-device=ch4:ofi --with-libfabric=embedded \
+		--disable-fortran --disable-static --enable-fast=O2
+	make -j$(nproc) && make install
+	export PATH=/opt/mpich/bin:$PATH
+
+	# MrBayes from the release tag; SSE/AVX/FMA on (configure default), no BEAGLE.
+	git clone --depth=1 --branch v${MRBAYES_VERSION} https://github.com/NBISweden/MrBayes.git /tmp/src/mrbayes
+	cd /tmp/src/mrbayes
+	./configure --prefix=/opt/mrbayes --with-mpi --without-beagle --disable-doc
+	make -j$(nproc) && make install
+
+	# Keep only what is needed at run time.
+	rm -rf /opt/mpich/include /opt/mpich/share /opt/mrbayes/share
+	find /opt -type f \( -perm -u+x -o -name '*.so*' \) -exec strip --strip-unneeded {} + 2>/dev/null || true
+
+Bootstrap: docker
+From: alpine:3.25
+Stage: final
+
+%files from build
+	/opt/mpich /opt/mpich
+	/opt/mrbayes /opt/mrbayes
+
+%labels
+	org.opencontainers.image.title MrBayes (alpine)
+	org.opencontainers.image.description MrBayes 3.2.10 with MPI (MPICH ch4) on Alpine Linux, lightweight variant
+	org.opencontainers.image.version 3.2.10-alpine
+	org.opencontainers.image.authors Stefano Ghignone, CNR-IPSP, Turin, Italy <stefano.ghignone[at]cnr.it>
+	org.opencontainers.image.url https://github.com/sghignone/MrBayes
+	org.opencontainers.image.source https://github.com/sghignone/MrBayes
+	org.opencontainers.image.licenses GPL-3.0-or-later AND mpich2
+	org.opencontainers.image.base.name docker.io/library/alpine:3.25
+
+%environment
+	export PATH=/opt/mrbayes/bin:/opt/mpich/bin:$PATH
+	export LD_LIBRARY_PATH=/opt/mpich/lib:$LD_LIBRARY_PATH
+
+%post
+	echo "org.opencontainers.image.created $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"
+	apk add --no-cache libgcc readline
+
+%runscript
+	exec mb "$@"
+
+%test
+	mb -v
+	mpichversion | head -1

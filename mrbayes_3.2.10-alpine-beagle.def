@@ -1,0 +1,75 @@
+# MrBayes 3.2.10 + MPICH + BEAGLE (CPU only), alpine variant. Multi-stage: compilers and sources stay in the build stage.
+Bootstrap: docker
+From: alpine:3.25
+Stage: build
+
+%post
+	set -e
+	export MRBAYES_VERSION="3.2.10"
+	export MPICH_VERSION="4.3.2"
+	export BEAGLE_VERSION="4.2.0"
+	apk add --no-cache build-base linux-headers git perl readline-dev curl cmake
+
+	# MPICH with the ch4 device (shared memory for local ranks).
+	# The old ch3 builds crashed on large servers: TCP fallback at 192 ranks, ch3:nemesis SIGSEGV above 176 ranks.
+	mkdir -p /tmp/src && cd /tmp/src
+	curl -fsSL https://github.com/pmodels/mpich/releases/download/v${MPICH_VERSION}/mpich-${MPICH_VERSION}.tar.gz | tar -xz
+	cd mpich-${MPICH_VERSION}
+	# musl: the bundled libfabric (sm2 provider) misses <signal.h> and fails to compile with GCC 14+.
+	sed -i '1i #include <signal.h>' modules/libfabric/prov/sm2/src/sm2_coordination.c
+	./configure --prefix=/opt/mpich \
+		--with-device=ch4:ofi --with-libfabric=embedded \
+		--disable-fortran --disable-static --enable-fast=O2
+	make -j$(nproc) && make install
+	export PATH=/opt/mpich/bin:$PATH
+
+	# BEAGLE, CPU kernels only (SSE/AVX, OpenMP); no CUDA/OpenCL/Java.
+	# NATIVE_ARCH off: -march=native would tie the image to the build machine's CPU.
+	git clone --depth=1 --branch v${BEAGLE_VERSION} https://github.com/beagle-dev/beagle-lib.git /tmp/src/beagle
+	cmake -S /tmp/src/beagle -B /tmp/src/beagle/build -DCMAKE_INSTALL_PREFIX=/opt/beagle -DCMAKE_BUILD_TYPE=Release \
+		-DBEAGLE_OPTIMIZE_FOR_NATIVE_ARCH=OFF -DBUILD_CUDA=OFF -DBUILD_OPENCL=OFF -DBUILD_JNI=OFF -DBUILD_OPENMP=ON
+	cmake --build /tmp/src/beagle/build -j$(nproc) && cmake --install /tmp/src/beagle/build
+
+	# MrBayes from the release tag; SSE/AVX/FMA on (configure default), with BEAGLE.
+	git clone --depth=1 --branch v${MRBAYES_VERSION} https://github.com/NBISweden/MrBayes.git /tmp/src/mrbayes
+	cd /tmp/src/mrbayes
+	./configure --prefix=/opt/mrbayes --with-mpi --with-beagle=/opt/beagle --disable-doc
+	make -j$(nproc) && make install
+
+	# Keep only what is needed at run time.
+	rm -rf /opt/mpich/include /opt/mpich/share /opt/mrbayes/share /opt/beagle/include /opt/beagle/lib/cmake /opt/beagle/lib/pkg-config /opt/beagle/share
+	find /opt -type f \( -perm -u+x -o -name '*.so*' \) -exec strip --strip-unneeded {} + 2>/dev/null || true
+
+Bootstrap: docker
+From: alpine:3.25
+Stage: final
+
+%files from build
+	/opt/mpich /opt/mpich
+	/opt/mrbayes /opt/mrbayes
+	/opt/beagle /opt/beagle
+
+%labels
+	org.opencontainers.image.title MrBayes (alpine, BEAGLE)
+	org.opencontainers.image.description MrBayes 3.2.10 with MPI (MPICH ch4) and BEAGLE (CPU) on Alpine Linux, lightweight variant
+	org.opencontainers.image.version 3.2.10-alpine-beagle
+	org.opencontainers.image.authors Stefano Ghignone, CNR-IPSP, Turin, Italy <stefano.ghignone[at]cnr.it>
+	org.opencontainers.image.url https://github.com/sghignone/MrBayes
+	org.opencontainers.image.source https://github.com/sghignone/MrBayes
+	org.opencontainers.image.licenses GPL-3.0-or-later AND mpich2 AND MIT
+	org.opencontainers.image.base.name docker.io/library/alpine:3.25
+
+%environment
+	export PATH=/opt/mrbayes/bin:/opt/mpich/bin:$PATH
+	export LD_LIBRARY_PATH=/opt/mpich/lib:/opt/beagle/lib:$LD_LIBRARY_PATH
+
+%post
+	echo "org.opencontainers.image.created $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${APPTAINER_LABELS:-$SINGULARITY_LABELS}"
+	apk add --no-cache libgcc libstdc++ libgomp readline
+
+%runscript
+	exec mb "$@"
+
+%test
+	mb -v
+	mpichversion | head -1

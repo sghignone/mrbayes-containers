@@ -1,0 +1,3 @@
+# Local-only recipes: MrBayes 3.2.7a, kept to reproduce earlier analyses
+mrbayes_3.2.7a-alpine.def
+mrbayes_3.2.7a-ubuntu.def
