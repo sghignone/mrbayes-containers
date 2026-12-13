@@ -43,7 +43,7 @@ Stage: final
 %labels
 	org.opencontainers.image.title MrBayes (ubuntu)
 	org.opencontainers.image.description MrBayes 3.2.10 with MPI (MPICH ch4) on Ubuntu LTS, glibc variant
-	org.opencontainers.image.version 3.2.10-ubuntu
+	org.opencontainers.image.version 3.2.10-1-ubuntu
 	org.opencontainers.image.authors Stefano Ghignone, CNR-IPSP, Turin, Italy <stefano.ghignone[at]cnr.it>
 	org.opencontainers.image.url https://github.com/sghignone/mrbayes-containers
 	org.opencontainers.image.source https://github.com/sghignone/mrbayes-containers

@@ -8,7 +8,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-2033-2286"
     affiliation: "Institute for Sustainable Plant Protection (IPSP), National Research Council (CNR), Torino, Italy"
 abstract: "Docker and Apptainer/Singularity containers for MrBayes 3.2.10 with MPICH 4 (ch4 device) for large multi-core servers, on Alpine or Ubuntu, with or without BEAGLE (CPU)."
-version: 3.2.10
+version: 3.2.10-1
 date-released: 2026-12-13
 license: MIT
 repository-code: "https://github.com/sghignone/mrbayes-containers"

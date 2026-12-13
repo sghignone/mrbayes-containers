@@ -27,13 +27,13 @@ Docker and Apptainer/Singularity containers for [MrBayes](https://github.com/NBI
 
 ## Variants
 
-| Docker Hub tag | Base | BEAGLE | Image size* | Recipes |
-|----------------|------|--------|-------------|---------|
-| `3.2.10-alpine` (= `latest`) | alpine:3.25 (musl) | no | ~43 MB | `Dockerfile.alpine`, `mrbayes_3.2.10-alpine.def` |
-| `3.2.10-ubuntu` | ubuntu:24.04 (glibc) | no | ~146 MB | `Dockerfile.ubuntu`, `mrbayes_3.2.10-ubuntu.def` |
-| `3.2.10-alpine-beagle` | alpine:3.25 (musl) | 4.2.0, CPU | ~54 MB | `Dockerfile.alpine --build-arg BEAGLE=yes`, `mrbayes_3.2.10-alpine-beagle.def` |
-| `3.2.10-ubuntu-beagle` | ubuntu:24.04 (glibc) | 4.2.0, CPU | ~158 MB | `Dockerfile.ubuntu --build-arg BEAGLE=yes`, `mrbayes_3.2.10-ubuntu-beagle.def` |
-| `3.2.7a-legacy` | ubuntu:18.04 | no | 178 MB compressed | the 2020 image, kept unchanged |
+| Moving tag | Fixed tag (release 3.2.10-1) | Base | BEAGLE | Image size* | Recipes |
+|----------------|------------------------------|------|--------|-------------|---------|
+| `3.2.10-alpine` (= `latest`) | `3.2.10-1-alpine` | alpine:3.25 (musl) | no | ~43 MB | `Dockerfile.alpine`, `mrbayes_3.2.10-alpine.def` |
+| `3.2.10-ubuntu` | `3.2.10-1-ubuntu` | ubuntu:24.04 (glibc) | no | ~146 MB | `Dockerfile.ubuntu`, `mrbayes_3.2.10-ubuntu.def` |
+| `3.2.10-alpine-beagle` | `3.2.10-1-alpine-beagle` | alpine:3.25 (musl) | 4.2.0, CPU | ~54 MB | `Dockerfile.alpine --build-arg BEAGLE=yes`, `mrbayes_3.2.10-alpine-beagle.def` |
+| `3.2.10-ubuntu-beagle` | `3.2.10-1-ubuntu-beagle` | ubuntu:24.04 (glibc) | 4.2.0, CPU | ~158 MB | `Dockerfile.ubuntu --build-arg BEAGLE=yes`, `mrbayes_3.2.10-ubuntu-beagle.def` |
+| `3.2.7a-legacy` | `3.2.7a-legacy` | ubuntu:18.04 | no | 178 MB compressed | the 2020 image, kept unchanged |
 
 \* Uncompressed size of the test builds.
 
@@ -45,6 +45,15 @@ All 3.2.10 variants run MrBayes with MPI (MPICH 4.3.2, ch4 device). The builds a
 - **With or without BEAGLE**: the BEAGLE variants use the CPU only (SSE kernels, OpenMP threads; no GPU is needed or used). In the BEAGLE images `usebeagle=yes` is the default; add `set usebeagle=no;` to use MrBayes' own likelihood code. Whether BEAGLE is faster depends on the data (number of site patterns, protein vs. nucleotide models) and the CPU, so time a short run of your own data with both before a long analysis.
 
 > **If you used `latest` before December 2026:** `latest` now points to `3.2.10-alpine`. The previous image (MrBayes 3.2.7a, Ubuntu 18.04) is kept as `3.2.7a-legacy`. MrBayes 3.2.8–3.2.10 fix, among others, the proposal ratio of the NodeSlider move for non-clock trees (wrong since 3.2.4) and the synchronisation of amino-acid frequencies with mixed models (`aamodelpr=mixed`); see the MrBayes [NEWS](https://github.com/NBISweden/MrBayes/blob/develop/NEWS). To rerun an old analysis exactly, pin `3.2.7a-legacy`.
+
+## Versions and tags
+
+Releases of this repository are numbered `<MrBayes version>-<revision>`, e.g. `3.2.10-1`. The revision counts changes to the recipes for the same MrBayes version (`3.2.10-2`, `3.2.10-3`, …) and restarts at 1 when MrBayes changes. Each release is a git tag (`v3.2.10-1`) and publishes two kinds of Docker Hub tags:
+
+- **moving tags**, e.g. `3.2.10-alpine` and `latest`: always the newest revision of that variant;
+- **fixed tags**, e.g. `3.2.10-1-alpine`: one build, never overwritten.
+
+For a paper, cite the fixed tag (or the image digest) in the methods, e.g. *MrBayes 3.2.10 (container sghignone/docker.mrbayes:3.2.10-1-alpine)*.
 
 ## Docker
 

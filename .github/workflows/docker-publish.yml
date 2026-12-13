@@ -1,18 +1,32 @@
 name: Build and push to Docker Hub
 
-# Runs by hand (Actions tab > Run workflow) or when a Dockerfile changes on master.
+# Publishes a release. Push a tag v<MrBayes version>-<revision>, e.g. v3.2.10-1,
+# or run it by hand on such a tag (Actions tab > Run workflow > choose the tag).
 on:
-  workflow_dispatch:
   push:
-    branches: [master]
-    paths: [Dockerfile.alpine, Dockerfile.ubuntu]
+    tags: ["v*"]
+  workflow_dispatch:
 
 env:
   IMAGE: sghignone/docker.mrbayes
-  MRBAYES_VERSION: "3.2.10"
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      software: ${{ steps.v.outputs.software }}
+      revision: ${{ steps.v.outputs.revision }}
+    steps:
+      - id: v
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+[a-z]?)-([0-9]+)$ ]]; then
+            echo "::error::Run this on a release tag like v3.2.10-1 (got '$GITHUB_REF_NAME')"; exit 1
+          fi
+          echo "software=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "revision=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -21,6 +35,9 @@ jobs:
           - { os: ubuntu, beagle: "no",  suffix: "ubuntu",        latest: false }
           - { os: alpine, beagle: "yes", suffix: "alpine-beagle", latest: false }
           - { os: ubuntu, beagle: "yes", suffix: "ubuntu-beagle", latest: false }
+    env:
+      SOFTWARE: ${{ needs.version.outputs.software }}
+      REVISION: ${{ needs.version.outputs.revision }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -31,7 +48,12 @@ jobs:
       - id: meta
         run: |
           echo "now=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-          tags="$IMAGE:$MRBAYES_VERSION-${{ matrix.suffix }}"
+          # Fixed tags (e.g. 3.2.10-1-alpine) are never overwritten, so they can be cited.
+          fixed="$IMAGE:$SOFTWARE-$REVISION-${{ matrix.suffix }}"
+          if docker buildx imagetools inspect "$fixed" >/dev/null 2>&1; then
+            echo "::error::$fixed already exists on Docker Hub; tag a new revision instead"; exit 1
+          fi
+          tags="$fixed,$IMAGE:$SOFTWARE-${{ matrix.suffix }}"
           if [ "${{ matrix.latest }}" = true ]; then tags="$tags,$IMAGE:latest"; fi
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
@@ -42,6 +64,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             BUILD_DATE=${{ steps.meta.outputs.now }}
-            MRBAYES_VERSION=${{ env.MRBAYES_VERSION }}
+            MRBAYES_VERSION=${{ env.SOFTWARE }}
+            REVISION=${{ env.REVISION }}
             BEAGLE=${{ matrix.beagle }}
             VARIANT=${{ matrix.suffix }}
