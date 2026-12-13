@@ -11,6 +11,8 @@
 
 Docker and Apptainer/Singularity containers for [MrBayes](https://github.com/NBISweden/MrBayes), a program for Bayesian inference and model choice across a wide range of phylogenetic and evolutionary models, built with MPI support for multi-core servers and optional BEAGLE.
 
+![mrbayes-containers at a glance: layer stack of Alpine 3.25 or Ubuntu 24.04, MPICH 4.3.2 (ch4), optional CPU-only BEAGLE 4.2.0 and MrBayes 3.2.10; pull the image with Docker or Apptainer and run it with MPI on one multi-core server; compressed download size 12 MB (alpine), 15 MB (alpine-beagle), 38 MB (ubuntu) and 41 MB (ubuntu-beagle) versus 178 MB (previous image), 243 MB (BioContainers 3.2.10) and 321 MB (evolbioinfo 3.2.9)](docs/mrbayes-containers_infographic.jpg)
+
 ## Why a container instead of a bare installation
 
 - **Nothing to compile on the server.** MPICH and MrBayes (and BEAGLE) are built once, in the recipe. On the server you need only Apptainer (or Docker): no compilers, no root, no environment modules. The image runs as your normal user.
