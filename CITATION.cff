@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use these containers, please cite them as below, together with MrBayes itself."
+title: "mrbayes-containers: MrBayes with MPI (and optional BEAGLE) for Docker and Apptainer"
+type: software
+authors:
+  - family-names: Ghignone
+    given-names: Stefano
+    orcid: "https://orcid.org/0000-0002-2033-2286"
+    affiliation: "Institute for Sustainable Plant Protection (IPSP), National Research Council (CNR), Torino, Italy"
+abstract: "Docker and Apptainer/Singularity containers for MrBayes 3.2.10 with MPICH 4 (ch4 device) for large multi-core servers, on Alpine or Ubuntu, with or without BEAGLE (CPU)."
+version: 3.2.10
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/sghignone/mrbayes-containers"
+url: "https://hub.docker.com/r/sghignone/docker.mrbayes"
+keywords:
+  - mrbayes
+  - phylogenetics
+  - bayesian-inference
+  - mpi
+  - beagle
+  - docker
+  - apptainer
+  - singularity
+references:
+  - type: article
+    title: "MrBayes 3.2: Efficient Bayesian phylogenetic inference and model choice across a large model space"
+    authors:
+      - family-names: Ronquist
+        given-names: Fredrik
+      - name: "et al."
+    journal: "Systematic Biology"
+    volume: 61
+    issue: 3
+    start: 539
+    end: 542
+    year: 2012
+    doi: 10.1093/sysbio/sys029

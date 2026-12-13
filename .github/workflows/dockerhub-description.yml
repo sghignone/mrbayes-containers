@@ -1,0 +1,22 @@
+name: Sync README to Docker Hub
+
+# Copies README.md and a short description to the Docker Hub page.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: [README.md, .github/workflows/dockerhub-description.yml]
+
+jobs:
+  description:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: sghignone/docker.mrbayes
+          # Docker Hub limits this to 100 characters, so it is not taken from the GitHub About text.
+          short-description: "MrBayes 3.2.10 with MPICH 4 (MPI), optional BEAGLE; Alpine/Ubuntu, for Docker and Apptainer"
+          enable-url-completion: true

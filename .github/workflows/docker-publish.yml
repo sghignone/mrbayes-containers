@@ -1,0 +1,46 @@
+name: Build and push to Docker Hub
+
+# Runs by hand (Actions tab > Run workflow) or when a Dockerfile changes on master.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: [Dockerfile.alpine, Dockerfile.ubuntu]
+
+env:
+  IMAGE: sghignone/docker.mrbayes
+  MRBAYES_VERSION: "3.2.10"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { os: alpine, beagle: "no",  suffix: "alpine",        latest: true }
+          - { os: ubuntu, beagle: "no",  suffix: "ubuntu",        latest: false }
+          - { os: alpine, beagle: "yes", suffix: "alpine-beagle", latest: false }
+          - { os: ubuntu, beagle: "yes", suffix: "ubuntu-beagle", latest: false }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        run: |
+          echo "now=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          tags="$IMAGE:$MRBAYES_VERSION-${{ matrix.suffix }}"
+          if [ "${{ matrix.latest }}" = true ]; then tags="$tags,$IMAGE:latest"; fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.${{ matrix.os }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            BUILD_DATE=${{ steps.meta.outputs.now }}
+            MRBAYES_VERSION=${{ env.MRBAYES_VERSION }}
+            BEAGLE=${{ matrix.beagle }}

@@ -54,8 +54,8 @@ Stage: final
 	org.opencontainers.image.description MrBayes 3.2.10 with MPI (MPICH ch4) and BEAGLE (CPU) on Alpine Linux, lightweight variant
 	org.opencontainers.image.version 3.2.10-alpine-beagle
 	org.opencontainers.image.authors Stefano Ghignone, CNR-IPSP, Turin, Italy <stefano.ghignone[at]cnr.it>
-	org.opencontainers.image.url https://github.com/sghignone/MrBayes
-	org.opencontainers.image.source https://github.com/sghignone/MrBayes
+	org.opencontainers.image.url https://github.com/sghignone/mrbayes-containers
+	org.opencontainers.image.source https://github.com/sghignone/mrbayes-containers
 	org.opencontainers.image.licenses GPL-3.0-or-later AND mpich2 AND MIT
 	org.opencontainers.image.base.name docker.io/library/alpine:3.25
 

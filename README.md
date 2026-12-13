@@ -1,10 +1,19 @@
-# MrBayes
+# mrbayes-containers
 
-Apptainer/Singularity recipes for [MrBayes](https://github.com/NBISweden/MrBayes), a program for Bayesian inference and model choice across a wide range of phylogenetic and evolutionary models, built with MPI support for multi-core servers.
+[![MrBayes 3.2.10](https://img.shields.io/badge/MrBayes-3.2.10-2E7D32)](https://github.com/NBISweden/MrBayes)
+[![MPICH 4.3.2](https://img.shields.io/badge/MPI-MPICH%204.3.2%20ch4-5C6BC0)](https://www.mpich.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](#docker)
+[![Apptainer / Singularity](https://img.shields.io/badge/Apptainer%20%2F%20Singularity-ready-1D2D44)](#apptainer--singularity)
+[![Docker pulls](https://img.shields.io/docker/pulls/sghignone/docker.mrbayes?logo=docker&logoColor=white)](https://hub.docker.com/r/sghignone/docker.mrbayes)
+[![Image size (alpine)](https://img.shields.io/docker/image-size/sghignone/docker.mrbayes/3.2.10-alpine?label=size%20alpine)](https://hub.docker.com/r/sghignone/docker.mrbayes/tags)
+[![License: MIT](https://img.shields.io/github/license/sghignone/mrbayes-containers)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/sghignone/mrbayes-containers)](https://github.com/sghignone/mrbayes-containers/commits/master)
+
+Docker and Apptainer/Singularity containers for [MrBayes](https://github.com/NBISweden/MrBayes), a program for Bayesian inference and model choice across a wide range of phylogenetic and evolutionary models, built with MPI support for multi-core servers and optional BEAGLE.
 
 ## Why a container instead of a bare installation
 
-- **Nothing to compile on the server.** MPICH and MrBayes (and BEAGLE) are built once, in the recipe. On the server you need only Apptainer: no compilers, no root, no environment modules. The image runs as your normal user.
+- **Nothing to compile on the server.** MPICH and MrBayes (and BEAGLE) are built once, in the recipe. On the server you need only Apptainer (or Docker): no compilers, no root, no environment modules. The image runs as your normal user.
 - **The same software everywhere.** One `.sif` file runs the same way on a laptop, a workstation or a large multi-core server. With the same seed, the same input gives the same output: in our tests the Alpine and Ubuntu images gave identical results.
 - **Exact versions, on record.** The MrBayes tag, MPICH version and base OS are fixed in the recipe and stored in the image labels (`apptainer inspect`), ready for the methods section of a paper. Several versions can sit side by side, e.g. 3.2.7a to rerun an old analysis and 3.2.10 for new ones.
 - **MPI built for large servers.** Bare installs often link MrBayes to whatever MPI the system offers. Old MPICH builds (ch3 device) fall back to TCP between local ranks and crash on large servers. These images use MPICH 4 with the ch4 device and shared memory (see "Why these recipes" for what has been tested so far).
@@ -16,42 +25,52 @@ Apptainer/Singularity recipes for [MrBayes](https://github.com/NBISweden/MrBayes
 
 ## Variants
 
-| Recipe | Docker Hub tag | Base | BEAGLE | Image size* |
-|--------|----------------|------|--------|-------------|
-| `mrbayes_3.2.10-alpine.def` | `3.2.10-alpine` | alpine:3.25 (musl) | no | ~43 MB |
-| `mrbayes_3.2.10-ubuntu.def` | `3.2.10-ubuntu` | ubuntu:24.04 (glibc) | no | ~146 MB |
-| `mrbayes_3.2.10-alpine-beagle.def` | `3.2.10-alpine-beagle` | alpine:3.25 (musl) | 4.2.0, CPU | ~54 MB |
-| `mrbayes_3.2.10-ubuntu-beagle.def` | `3.2.10-ubuntu-beagle` | ubuntu:24.04 (glibc) | 4.2.0, CPU | ~158 MB |
+| Docker Hub tag | Base | BEAGLE | Image size* | Recipes |
+|----------------|------|--------|-------------|---------|
+| `3.2.10-alpine` (= `latest`) | alpine:3.25 (musl) | no | ~43 MB | `Dockerfile.alpine`, `mrbayes_3.2.10-alpine.def` |
+| `3.2.10-ubuntu` | ubuntu:24.04 (glibc) | no | ~146 MB | `Dockerfile.ubuntu`, `mrbayes_3.2.10-ubuntu.def` |
+| `3.2.10-alpine-beagle` | alpine:3.25 (musl) | 4.2.0, CPU | ~54 MB | `Dockerfile.alpine --build-arg BEAGLE=yes`, `mrbayes_3.2.10-alpine-beagle.def` |
+| `3.2.10-ubuntu-beagle` | ubuntu:24.04 (glibc) | 4.2.0, CPU | ~158 MB | `Dockerfile.ubuntu --build-arg BEAGLE=yes`, `mrbayes_3.2.10-ubuntu-beagle.def` |
+| `3.2.7a-legacy` | ubuntu:18.04 | no | 178 MB compressed | the 2020 image, kept unchanged |
 
-\* Uncompressed size of the equivalent Docker image used for testing.
+\* Uncompressed size of the test builds.
 
-All variants run MrBayes 3.2.10 with MPI (MPICH 4.3.2, ch4 device). The recipes are multi-stage: compilers, headers and sources stay in the build stage, and the final image holds only MPICH, MrBayes (and BEAGLE) with their run-time libraries. MrBayes is built from its release tag with SSE, AVX and FMA enabled.
+All 3.2.10 variants run MrBayes with MPI (MPICH 4.3.2, ch4 device). The builds are multi-stage: compilers, headers and sources stay in the build stage, and the final image holds only MPICH, MrBayes (and BEAGLE) with their run-time libraries. MrBayes is built from its release tag with SSE, AVX and FMA enabled.
 
 **Which one to pull**
 
 - **Alpine or Ubuntu**: Alpine is the smallest. Ubuntu (glibc) is the conservative choice if a site policy or a host library requires glibc. Both give the same results with the same seed.
 - **With or without BEAGLE**: the BEAGLE variants use the CPU only (SSE kernels, OpenMP threads; no GPU is needed or used). In the BEAGLE images `usebeagle=yes` is the default; add `set usebeagle=no;` to use MrBayes' own likelihood code. Whether BEAGLE is faster depends on the data (number of site patterns, protein vs. nucleotide models) and the CPU, so time a short run of your own data with both before a long analysis.
 
-Compared with 3.2.7a, MrBayes 3.2.8–3.2.10 fix, among others, the proposal ratio of the NodeSlider move for non-clock trees (wrong since 3.2.4) and the synchronisation of amino-acid frequencies with mixed models (`aamodelpr=mixed`). See the MrBayes [NEWS](https://github.com/NBISweden/MrBayes/blob/develop/NEWS).
+> **If you used `latest` before December 2026:** `latest` now points to `3.2.10-alpine`. The previous image (MrBayes 3.2.7a, Ubuntu 18.04) is kept as `3.2.7a-legacy`. MrBayes 3.2.8–3.2.10 fix, among others, the proposal ratio of the NodeSlider move for non-clock trees (wrong since 3.2.4) and the synchronisation of amino-acid frequencies with mixed models (`aamodelpr=mixed`); see the MrBayes [NEWS](https://github.com/NBISweden/MrBayes/blob/develop/NEWS). To rerun an old analysis exactly, pin `3.2.7a-legacy`.
 
-## Pull
+## Docker
 
-Once published on Docker Hub, pull the variant you need with Apptainer:
+```bash
+docker pull sghignone/docker.mrbayes:3.2.10-alpine
+docker run --rm -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine mb analysis.nex
+docker run --rm --shm-size=4g -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine \
+    mpirun -np 8 mb analysis.nex
+```
+
+Docker limits `/dev/shm` to 64 MB by default; with many MPI ranks give it more (`--shm-size`).
+
+## Apptainer / Singularity
+
+Pull the image you need from Docker Hub; Apptainer converts it to a `.sif` file:
 
 ```bash
 apptainer pull mrbayes_3.2.10-alpine.sif docker://sghignone/docker.mrbayes:3.2.10-alpine
 apptainer pull mrbayes_3.2.10-alpine-beagle.sif docker://sghignone/docker.mrbayes:3.2.10-alpine-beagle
 ```
 
-## Build from the recipes
+Or build from the Apptainer recipes in this repository:
 
 ```bash
 apptainer build mrbayes_3.2.10-alpine.sif mrbayes_3.2.10-alpine.def
-apptainer build mrbayes_3.2.10-ubuntu.sif mrbayes_3.2.10-ubuntu.def
-apptainer build mrbayes_3.2.10-alpine-beagle.sif mrbayes_3.2.10-alpine-beagle.def
 ```
 
-## Run
+Run:
 
 ```bash
 # serial
@@ -69,4 +88,12 @@ Notes for large servers:
 
 ## Why these recipes
 
-The previous recipe (alpine:3.11, MPICH 3.2, ch3 device; still available at the git tag [`mrbayes_3.2.7a-alpine-mpi-legacy`](https://github.com/sghignone/MrBayes/blob/mrbayes_3.2.7a-alpine-mpi-legacy/Singularity.3.2.7a-mpi)) worked on small machines but failed on a 192-core, 1 TB server: MPICH fell back to TCP between local ranks and aborted (`socksm.c` assertion) during long runs, and the ch3:nemesis device crashes above 176 ranks. All new variants use the MPICH ch4 device. Testing so far, in a 4-core cloud container with Docker images built from the same steps: with 192 ranks only start-up was checked (all ranks start and exchange chains); complete runs, including `sump`/`sumt`, were done with 16 ranks, with and without BEAGLE. The recipes have not yet been tested with Apptainer on a real 192-core server.
+The previous recipe (alpine:3.11, MPICH 3.2, ch3 device; still available at the git tag [`mrbayes_3.2.7a-alpine-mpi-legacy`](https://github.com/sghignone/mrbayes-containers/blob/mrbayes_3.2.7a-alpine-mpi-legacy/Singularity.3.2.7a-mpi)) worked on small machines but failed on a 192-core, 1 TB server: MPICH fell back to TCP between local ranks and aborted (`socksm.c` assertion) during long runs, and the ch3:nemesis device crashes above 176 ranks. All new variants use the MPICH ch4 device. Testing so far, in a 4-core cloud container with Docker images built from the same steps: with 192 ranks only start-up was checked (all ranks start and exchange chains); complete runs, including `sump`/`sumt`, were done with 16 ranks, with and without BEAGLE. The recipes have not yet been tested with Apptainer on a real 192-core server.
+
+## Citation
+
+If you use these containers, please cite MrBayes (Ronquist et al. 2012, *Systematic Biology* 61:539–542) and this repository (see [CITATION.cff](CITATION.cff)).
+
+## License
+
+The recipes in this repository are released under the [MIT License](LICENSE). The images contain MrBayes (GPL-3.0-or-later), MPICH (MPICH license) and, in the BEAGLE variants, beagle-lib (MIT).
