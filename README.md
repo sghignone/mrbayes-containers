@@ -4,6 +4,7 @@
 [![MPICH 4.3.2](https://img.shields.io/badge/MPI-MPICH%204.3.2%20ch4-5C6BC0)](https://www.mpich.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](#docker)
 [![Apptainer / Singularity](https://img.shields.io/badge/Apptainer%20%2F%20Singularity-ready-1D2D44)](#apptainer--singularity)
+[![Apptainer SIF on GHCR](https://img.shields.io/badge/SIF-ghcr.io-1D2D44?logo=github)](https://github.com/users/sghignone/packages/container/package/mrbayes-containers)
 [![Docker pulls](https://img.shields.io/docker/pulls/sghignone/docker.mrbayes?logo=docker&logoColor=white)](https://hub.docker.com/r/sghignone/docker.mrbayes)
 [![Image size (alpine)](https://img.shields.io/docker/image-size/sghignone/docker.mrbayes/3.2.10-alpine?label=size%20alpine)](https://hub.docker.com/r/sghignone/docker.mrbayes/tags)
 [![License: MIT](https://img.shields.io/github/license/sghignone/mrbayes-containers)](LICENSE)
@@ -49,38 +50,66 @@ All 3.2.10 variants run MrBayes with MPI (MPICH 4.3.2, ch4 device). The builds a
 
 ## Versions and tags
 
-Releases of this repository are numbered `<MrBayes version>-<revision>`, e.g. `3.2.10-1`. The revision counts changes to the recipes for the same MrBayes version (`3.2.10-2`, `3.2.10-3`, …) and restarts at 1 when MrBayes changes. Each release is a git tag (`v3.2.10-1`) and publishes two kinds of Docker Hub tags:
+Releases of this repository are numbered `<MrBayes version>-<revision>`, e.g. `3.2.10-1`. The revision counts changes to the recipes for the same MrBayes version (`3.2.10-2`, `3.2.10-3`, …) and restarts at 1 when MrBayes changes. Each release is a git tag (`v3.2.10-1`) and publishes the same two kinds of tags on Docker Hub (Docker images) and on the GitHub Container Registry (Apptainer `.sif` images):
 
 - **moving tags**, e.g. `3.2.10-alpine` and `latest`: always the newest revision of that variant;
 - **fixed tags**, e.g. `3.2.10-1-alpine`: one build, never overwritten.
 
-For a paper, cite the fixed tag (or the image digest) in the methods, e.g. *MrBayes 3.2.10 (container sghignone/docker.mrbayes:3.2.10-1-alpine)*.
+For a paper, cite the fixed tag (or the image digest) in the methods, e.g. *MrBayes 3.2.10 (container sghignone/docker.mrbayes:3.2.10-1-alpine)* or, with Apptainer, *ghcr.io/sghignone/mrbayes-containers:3.2.10-1-alpine*.
+
+Docker and Apptainer use **different registries**. Pick the section for the tool installed on your machine: you do not need both.
+
+| You use | Images are on | Command |
+|---|---|---|
+| Docker (laptop, workstation) | Docker Hub, `sghignone/docker.mrbayes` | `docker pull` |
+| Apptainer / Singularity (servers, HPC) | GitHub Container Registry, `ghcr.io/sghignone/mrbayes-containers` | `apptainer pull oras://` |
 
 ## Docker
 
-```bash
-docker pull sghignone/docker.mrbayes:3.2.10-alpine
-docker run --rm -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine mb analysis.nex
-docker run --rm --shm-size=4g -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine \
-    mpirun -np 8 mb analysis.nex
-```
+1. Download the image (once):
+
+   ```bash
+   docker pull sghignone/docker.mrbayes:3.2.10-alpine
+   ```
+
+2. Run MrBayes from the folder that holds your `.nex` file:
+
+   ```bash
+   docker run --rm -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine mb analysis.nex
+   docker run --rm --shm-size=4g -v "$PWD":/data -w /data sghignone/docker.mrbayes:3.2.10-alpine \
+       mpirun -np 8 mb analysis.nex
+   ```
 
 Docker limits `/dev/shm` to 64 MB by default; with many MPI ranks give it more (`--shm-size`).
 
 ## Apptainer / Singularity
 
-Pull the image you need from Docker Hub; Apptainer converts it to a `.sif` file:
+1. Download the ready-made `.sif` file (once). Copy the line for the variant you want:
 
-```bash
-apptainer pull mrbayes_3.2.10-alpine.sif docker://sghignone/docker.mrbayes:3.2.10-alpine
-apptainer pull mrbayes_3.2.10-alpine-beagle.sif docker://sghignone/docker.mrbayes:3.2.10-alpine-beagle
-```
+   ```bash
+   apptainer pull mrbayes_3.2.10-alpine.sif        oras://ghcr.io/sghignone/mrbayes-containers:3.2.10-alpine
+   apptainer pull mrbayes_3.2.10-ubuntu.sif        oras://ghcr.io/sghignone/mrbayes-containers:3.2.10-ubuntu
+   apptainer pull mrbayes_3.2.10-alpine-beagle.sif oras://ghcr.io/sghignone/mrbayes-containers:3.2.10-alpine-beagle
+   apptainer pull mrbayes_3.2.10-ubuntu-beagle.sif oras://ghcr.io/sghignone/mrbayes-containers:3.2.10-ubuntu-beagle
+   ```
 
-Or build from the Apptainer recipes in this repository:
+   This downloads the `.sif` built in GitHub Actions from the `.def` recipe of this repository: nothing to convert, no root access, no account needed. With SingularityCE, write `singularity` in place of `apptainer`.
 
-```bash
-apptainer build mrbayes_3.2.10-alpine.sif mrbayes_3.2.10-alpine.def
-```
+2. Run it (see "Run" below).
+
+**Alternatives**, if `oras://` does not work on your system (very old Apptainer/Singularity, or a firewall that blocks ghcr.io):
+
+- convert the Docker Hub image to a `.sif` while pulling:
+
+  ```bash
+  apptainer pull mrbayes_3.2.10-alpine.sif docker://sghignone/docker.mrbayes:3.2.10-alpine
+  ```
+
+- build it yourself from the recipe (needs root or `--fakeroot`):
+
+  ```bash
+  apptainer build mrbayes_3.2.10-alpine.sif mrbayes_3.2.10-alpine.def
+  ```
 
 Run:
 

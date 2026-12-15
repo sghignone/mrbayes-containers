@@ -1,0 +1,90 @@
+name: Build and push SIF to GHCR
+
+# Builds the Apptainer images from the .def recipes and pushes them to
+# ghcr.io/sghignone/mrbayes-containers with `apptainer push oras://`.
+# Runs on a release tag v<MrBayes version>-<revision>, e.g. v3.2.10-1, or by hand
+# (Actions tab > Run workflow) with the tag of a release that is already out.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v3.2.10-1"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/sghignone/mrbayes-containers
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      software: ${{ steps.v.outputs.software }}
+      revision: ${{ steps.v.outputs.revision }}
+    steps:
+      - id: v
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+[a-z]?)-([0-9]+)$ ]]; then
+            echo "::error::Run this on a release tag like v3.2.10-1 (got '$TAG')"; exit 1
+          fi
+          echo "software=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "revision=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { suffix: "alpine",        latest: true }
+          - { suffix: "ubuntu",        latest: false }
+          - { suffix: "alpine-beagle", latest: false }
+          - { suffix: "ubuntu-beagle", latest: false }
+    env:
+      SOFTWARE: ${{ needs.version.outputs.software }}
+      REVISION: ${{ needs.version.outputs.revision }}
+      TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Check recipe
+        id: def
+        run: |
+          def="mrbayes_$SOFTWARE-${{ matrix.suffix }}.def"
+          [ -f "$def" ] || { echo "::error::$def not found at $TAG"; exit 1; }
+          # .def labels are bumped by hand: the version label must match the tag.
+          grep -q "org.opencontainers.image.version $SOFTWARE-$REVISION-${{ matrix.suffix }}$" "$def" \
+            || { echo "::error::$def does not carry version $SOFTWARE-$REVISION-${{ matrix.suffix }}"; exit 1; }
+          echo "file=$def" >> "$GITHUB_OUTPUT"
+      - name: Refuse to overwrite a fixed tag
+        run: |
+          # Fixed tags (e.g. 3.2.10-1-alpine) are never overwritten, so they can be cited.
+          fixed="$SOFTWARE-$REVISION-${{ matrix.suffix }}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $(echo -n "$TOKEN" | base64 -w0)" \
+            -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/$fixed")
+          if [ "$code" = 200 ]; then
+            echo "::error::$IMAGE:$fixed already exists on GHCR; tag a new revision instead"; exit 1
+          fi
+      - name: Install Apptainer
+        run: |
+          sudo add-apt-repository -y ppa:apptainer/ppa
+          sudo apt-get update
+          sudo apt-get install -y apptainer
+          apptainer --version
+      - name: Build (runs the %test section)
+        run: sudo apptainer build mrbayes.sif "${{ steps.def.outputs.file }}"
+      - name: Push
+        run: |
+          echo "$TOKEN" | apptainer registry login -u "${{ github.actor }}" --password-stdin oras://ghcr.io
+          tags="$SOFTWARE-$REVISION-${{ matrix.suffix }} $SOFTWARE-${{ matrix.suffix }}"
+          if [ "${{ matrix.latest }}" = true ]; then tags="$tags latest"; fi
+          for t in $tags; do apptainer push mrbayes.sif "oras://$IMAGE:$t"; done
